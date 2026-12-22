@@ -1,0 +1,89 @@
+# StickWatch
+
+A smartwatch for the **M5Stack StickS3**, worn sideways on your wrist. Five watch faces, defensive Wi-Fi and Bluetooth tools, a TV remote and more, in English and Dutch.
+
+[Nederlandse uitleg](README.nl.md)
+
+![Nine StickWatch screens](docs/img/overview.png)
+
+## Install
+
+**In your browser:** open **https://badwordz.github.io/StickWatch/** in Chrome or Edge on a computer and press Install.
+
+**With M5Burner:** choose the StickS3 and search for StickWatch.
+
+This replaces the firmware on your StickS3. You can always put the factory firmware back with M5Burner.
+
+If the StickS3 isn't found, hold the reset button on the side for about 2 seconds until the green LED blinks. It is then in download mode. If the screen stays black after installing, press the power button once.
+
+## First start
+
+1. The watch shows a QR code. Scan it with your phone to join the watch's own Wi-Fi.
+2. Pick your network on the page that opens and enter the password.
+3. The watch sets the time. It takes the time zone, 12 or 24 hour clock and language from your phone.
+
+On the same page you can set the alarm, your step goal and your location for the Horizon face.
+
+## What it does
+
+| | |
+|---|---|
+| **Watch faces** | Rev counter, Block, Analog, Nixie and Horizon (follows the real sunrise and sunset) |
+| **Wi-Fi scan** | Nearby networks and how well each is secured, including protection against fake deauth frames (PMF) |
+| **Wi-Fi guard** | Listens for deauth floods and warns you |
+| **Channels** | Live airtime per 2.4 GHz channel and the quietest choice |
+| **BT scan** | Nearby Bluetooth LE devices |
+| **Trackers** | Warns when the same Find My, SmartTag, Tile or Google tag keeps moving with you, and helps you find it |
+| **Google TV** | Bluetooth remote |
+| **Infrared** | TV remote for Samsung, LG, Sony, Philips, Panasonic, Toshiba and Hisense, and it learns other codes |
+| **Sound, Memo** | Sound level meter (an estimate) and voice memos up to 5 minutes |
+| **Steps, Stopwatch, Timer, Alarm, Battery** | The everyday things |
+
+The Wi-Fi and Bluetooth tools only listen and scan. They don't attack, jam or disconnect anything.
+
+## Buttons
+
+KEY1 is the big front button, KEY2 the one on the edge. **Hold KEY2** to go back to the clock from anywhere.
+
+| Where | KEY1 | Hold KEY1 | KEY2 |
+|---|---|---|---|
+| Clock | menu | menu | next watch face |
+| Menu | open | open | next |
+| Lists | next row | details (Wi-Fi) | back |
+| Infrared | send | back | next button |
+| Google TV | send | back (not connected: pair again) | next button |
+| Learn | next button | next button | back |
+| Memo | record / stop | play | back |
+| Stopwatch | start / stop | lap / reset | back |
+| Timer | start / pause | other time | back |
+| Trackers | scan | ignore this tag | back |
+| Settings | change | back | next |
+
+## Good to know
+
+- **Tested on** one StickS3, with a Samsung UE47ES7200 (infrared, up to about 3 m) and a Google TV. The other TV brands use known codes but have not been tried.
+- **Infrared:** point the side with the IR LED at the TV. Changing the TV brand in Settings sends that brand's power code right away, so you can see whether it matches.
+- **Tracker warnings** can miss a tag or be wrong. Don't rely on them alone for your safety.
+- **Battery life** is still being measured. The number on the Battery screen is an estimate.
+- The watch only sees **2.4 GHz** Wi-Fi.
+- Your Wi-Fi password is stored on the watch, unencrypted. Use Erase in the web flasher before you give the watch away.
+
+## Build it yourself
+
+Arduino IDE, board **ESP32S3 Dev Module** with esp32 core 3.0.2:
+
+- USB CDC On Boot: Enabled, USB Mode: Hardware CDC and JTAG
+- Flash Size: 8MB, Partition Scheme: 8M with spiffs, PSRAM: OPI PSRAM
+- Libraries: M5Unified 0.3.1, M5GFX 0.3.1, NimBLE-Arduino 2.6.0
+
+Or with arduino-cli:
+
+```
+arduino-cli compile -b esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc,FlashSize=8M,PartitionScheme=default_8MB,PSRAM=opi StickWatch
+```
+
+The comments in the source are in Dutch. Texts on screen look like `TR("Nederlands","English")` and live mostly in `ui.cpp`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Fonts and libraries have their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).
