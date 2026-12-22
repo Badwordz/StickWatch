@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install StickWatch on your StickS3</title>
+<meta name="description" content="Smartwatch firmware for the M5Stack StickS3. Install it from your browser.">
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:400;font-display:swap;src:url(fonts/barlow-condensed-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+esp-web-install-button:not(:defined) .no{display:none}
+*{box-sizing:border-box}
+body{margin:0;background:#C9D3D6;color:#14161A;font:21px/1.4 "Barlow Condensed",system-ui,sans-serif}
+main,footer{max-width:1040px;margin:auto;padding:0 20px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(56px,11vw,112px)}h2{font-size:40px;margin-bottom:20px}
+.top{background:#F2C230}.top main{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
+.top p{font-size:26px;line-height:1.3;margin:16px 0 28px;max-width:30em}
+.watch{background:#14161A;border-radius:26px;padding:20px 34px 20px 20px;position:relative}
+.watch:after{content:"";position:absolute;right:11px;top:38%;height:24%;width:11px;border-radius:6px;background:#3A4047}
+.watch img,.shots img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+button.go{font:800 26px/1 "Barlow Condensed",sans-serif;background:#14161A;color:#fff;border:0;border-radius:12px;padding:20px 34px;cursor:pointer}
+button.go:hover{background:#2B3338}button.go:focus-visible,a:focus-visible{outline:3px solid #B5330F;outline-offset:3px}
+.no{background:#14161A;color:#fff;border-radius:12px;padding:16px 20px;display:block}
+section{padding:56px 0 0}ol{padding-left:1.3em;margin:0;max-width:40em}li{margin-bottom:12px}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 20px}figure{margin:0}figcaption{margin-top:8px}
+.help{max-width:40em}.help dt{font-weight:600;margin-top:16px}.help dd{margin:4px 0 0}
+a{color:inherit}footer{padding-top:56px;padding-bottom:48px}
+@media(max-width:760px){.top main{grid-template-columns:1fr;padding-top:36px;padding-bottom:36px}.shots{grid-template-columns:1fr 1fr;gap:20px 12px}h2{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="top"><main>
+<div><h1>StickWatch</h1><p>Turn your M5Stack StickS3 into a smartwatch, with five watch faces, Wi-Fi and Bluetooth safety tools and a TV remote.</p>
+<esp-web-install-button manifest="manifest.json"><button class="go" slot="activate">Install on StickS3</button><span class="no" slot="unsupported">Installing needs Chrome or Edge on a computer.</span><span class="no" slot="not-allowed">Installing only works when this page is opened over https.</span></esp-web-install-button></div>
+<div class="watch"><img src="img/face-rev.png" width="720" height="405" alt="Rev counter watch face showing 16:51, battery and steps"></div>
+</main></div>
+<main>
+<section><h2>How to install</h2><ol>
+<li>Connect the StickS3 to your computer with a USB data cable.</li>
+<li>Press <b>Install on StickS3</b> and pick the port named USB JTAG/serial debug unit.</li>
+<li>On a first install, choose to erase the device. For an update, leave it unticked to keep your settings.</li>
+<li>Press the power button once if the screen stays black. Then scan the QR code on the watch to connect it to your Wi-Fi.</li></ol></section>
+<section><h2>What you get</h2><div class="shots">
+<figure><img loading="lazy" src="img/face-nixie.png" width="720" height="405" alt="Nixie watch face"><figcaption>Nixie watch face</figcaption></figure>
+<figure><img loading="lazy" src="img/face-horizon.png" width="720" height="405" alt="Horizon watch face at dusk"><figcaption>Horizon follows the real sunset</figcaption></figure>
+<figure><img loading="lazy" src="img/face-block.png" width="720" height="405" alt="Block watch face"><figcaption>Block, readable at a glance</figcaption></figure>
+<figure><img loading="lazy" src="img/google-tv.png" width="720" height="405" alt="Google TV remote with twelve buttons"><figcaption>Google TV remote over Bluetooth</figcaption></figure>
+<figure><img loading="lazy" src="img/infrared.png" width="720" height="405" alt="Infrared TV remote"><figcaption>Infrared remote for seven TV brands</figcaption></figure>
+<figure><img loading="lazy" src="img/wifi-guard.png" width="720" height="405" alt="Wi-Fi guard showing a possible attack"><figcaption>Warns about Wi-Fi deauth floods</figcaption></figure>
+<figure><img loading="lazy" src="img/channels.png" width="720" height="405" alt="Airtime per Wi-Fi channel"><figcaption>Finds the quietest Wi-Fi channel</figcaption></figure>
+<figure><img loading="lazy" src="img/tracker.png" width="720" height="405" alt="Tracker warning"><figcaption>Spots tags that travel with you</figcaption></figure>
+<figure><img loading="lazy" src="img/memo.png" width="720" height="405" alt="Voice memo recording"><figcaption>Voice memos up to 5 minutes</figcaption></figure>
+</div></section>
+<section class="help"><h2>If something goes wrong</h2><dl>
+<dt>The StickS3 isn't in the list</dt><dd>Hold the reset button on the side for about 2 seconds until the green LED blinks, then try again.</dd>
+<dt>I want the original firmware back</dt><dd>Install the factory firmware for StickS3 with M5Burner.</dd>
+<dt>Does this work on other M5Stack devices?</dt><dd>No. It is made for the StickS3 only.</dd></dl></section>
+</main>
+<footer>StickWatch 1.0.0. <a href="https://github.com/Badwordz/StickWatch">Open source</a> under the MIT license. Not affiliated with M5Stack.</footer>
+</body>
+</html>
