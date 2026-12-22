@@ -8,11 +8,9 @@ A smartwatch for the **M5Stack StickS3**, worn sideways on your wrist. Five watc
 
 ## Install
 
-**In your browser:** open **https://badwordz.github.io/StickWatch/** in Chrome or Edge on a computer and press Install.
+Open **https://badwordz.github.io/StickWatch/** in Chrome or Edge on a computer and press Install.
 
-**With M5Burner:** choose the StickS3 and search for StickWatch.
-
-This replaces the firmware on your StickS3. You can always put the factory firmware back with M5Burner.
+This replaces the firmware on your StickS3. You can always put the factory firmware back from M5Stack's website, [burner.m5stack.com](https://burner.m5stack.com/).
 
 If the StickS3 isn't found, hold the reset button on the side for about 2 seconds until the green LED blinks. It is then in download mode. If the screen stays black after installing, press the power button once.
 
