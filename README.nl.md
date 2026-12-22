@@ -37,6 +37,11 @@ De taal wijzig je later bij Instellingen, Taal.
 
 Lang KEY2 gaat altijd naar de klok.
 
+## Dragen
+- Schijnt de infrarood-led tegen je arm? Draai de StickS3 om in de houder en zet **Scherm draaien** op de andere stand. Pols optillen draait dan mee en werkt alleen als het scherm rechtop staat.
+- **Pols optillen** heeft drie standen: normaal, gevoelig en extra (standaard). Met Nachtrust aan staat het 's nachts uit. Kies een lagere stand als het horloge te vaak aangaat.
+- **Stappen** tellen vanaf ongeveer 8 stappen achter elkaar, ook als het horloge slaapt.
+
 ## Infrarood
 - Tv-merk wijzigen (Instellingen) stuurt meteen aan/uit van dat merk. Gaat je tv aan of uit, dan is dat het goede merk.
 - Richt de kant met de IR-led (waar je het licht ziet) op de tv.

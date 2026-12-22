@@ -60,6 +60,9 @@ KEY1 is the big front button, KEY2 the one on the edge. **Hold KEY2** to go back
 ## Good to know
 
 - **Tested on** one StickS3, with a Samsung UE47ES7200 (infrared, up to about 3 m) and a Google TV. The other TV brands use known codes but have not been tried.
+- **Wearing it:** if the infrared LED points at your arm, turn the StickS3 around in its holder and set **Rotate screen** to the other value. This also turns raise to wake, which only works when the screen is the right way up.
+- **Raise to wake** has three levels: normal, sensitive and extra (the default). It is off at night while Night mode is on. Choose a lower level if it wakes too often.
+- **Steps** are counted from about 8 steps in a row, also while the watch sleeps.
 - **Infrared:** point the side with the IR LED at the TV. Changing the TV brand in Settings sends that brand's power code right away, so you can see whether it matches.
 - **Tracker warnings** can miss a tag or be wrong. Don't rely on them alone for your safety.
 - **Battery life** is still being measured. The number on the Battery screen is an estimate.
