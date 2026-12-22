@@ -43,16 +43,18 @@ uint8_t batteryPct(uint16_t mv){
 static int8_t bRead(uint8_t r,uint8_t* d,uint32_t n,void*){ return bus.readRegister(IMU,r,d,n,F4)?0:-2; }
 static int8_t bWrite(uint8_t r,const uint8_t* d,uint32_t n,void*){ return bus.writeRegister(IMU,r,d,n,F4)?0:-2; }
 static void bDelay(uint32_t us,void*){ if(us>=2000) delay(us/1000+1); else delayMicroseconds(us); }
-bool imuSetup(uint8_t wrist,bool rightArm){          // wrist: 0 uit, 1 normaal, 2 gevoelig
+bool imuSetup(uint8_t wrist,bool rightArm){          // wrist: 0 uit, 1 normaal, 2 gevoelig, 3 extra
   static bmi2_dev d; memset(&d,0,sizeof d); d.intf=BMI2_I2C_INTF; d.read=bRead; d.write=bWrite; d.delay_us=bDelay; d.read_write_len=64; d.config_file_ptr=nullptr;
   if(bmi270_init(&d)!=BMI2_OK) return false;
   if(rightArm){ bmi2_remap m; m.x=BMI2_NEG_X; m.y=BMI2_NEG_Y; m.z=BMI2_Z; bmi2_set_remap_axes(&m,&d); }
-  bmi2_sens_config a; memset(&a,0,sizeof a); a.type=BMI2_ACCEL; a.cfg.acc.odr=wrist==2?BMI2_ACC_ODR_100HZ:BMI2_ACC_ODR_50HZ; a.cfg.acc.range=BMI2_ACC_RANGE_4G; a.cfg.acc.bwp=BMI2_ACC_NORMAL_AVG4; a.cfg.acc.filter_perf=BMI2_POWER_OPT_MODE;
+  bmi2_sens_config a; memset(&a,0,sizeof a); a.type=BMI2_ACCEL; a.cfg.acc.odr=wrist>=2?BMI2_ACC_ODR_100HZ:BMI2_ACC_ODR_50HZ; a.cfg.acc.range=BMI2_ACC_RANGE_4G; a.cfg.acc.bwp=BMI2_ACC_NORMAL_AVG4; a.cfg.acc.filter_perf=BMI2_POWER_OPT_MODE;
   int8_t e=bmi270_set_sensor_config(&a,1,&d);
   uint8_t on[3]={BMI2_ACCEL,BMI2_STEP_COUNTER,BMI2_WRIST_WEAR_WAKE_UP}; e|=bmi270_sensor_enable(on,wrist?3:2,&d);
-  if(wrist==2){                                // kleinere draaiing nodig (30/25 graden) en ruimere kijkhoek dan de fabriekswaarden
+  if(wrist>=2){                                // kleinere draaiing nodig (30/25 graden) en ruimere kijkhoek dan de fabriekswaarden
     bmi2_sens_config w; memset(&w,0,sizeof w); w.type=BMI2_WRIST_WEAR_WAKE_UP; e|=bmi270_get_sensor_config(&w,1,&d); auto& q=w.cfg.wrist_wear_wake_up;
-    q.min_angle_focus=1774; q.min_angle_nonfocus=1856; q.max_tilt_lr=1024; q.max_tilt_ll=1024; q.max_tilt_pd=179; q.max_tilt_pu=1978; e|=bmi270_set_sensor_config(&w,1,&d); }
+    q.min_angle_focus=1774; q.min_angle_nonfocus=1856; q.max_tilt_lr=1024; q.max_tilt_ll=1024; q.max_tilt_pd=179; q.max_tilt_pu=1978;
+    if(wrist==3){ q.min_angle_focus=1924; q.min_angle_nonfocus=1978; q.max_tilt_lr=1316; q.max_tilt_ll=1316; q.max_tilt_pd=866; q.max_tilt_pu=2028; }   // draaiing 20/15 graden, opzij 40, achterover 25: ruimer dan Bosch opgeeft
+    e|=bmi270_set_sensor_config(&w,1,&d); }
   if(wrist){
     bmi2_int_pin_config p; memset(&p,0,sizeof p); p.pin_type=BMI2_INT1; p.int_latch=BMI2_INT_NON_LATCH; p.pin_cfg[0].lvl=BMI2_INT_ACTIVE_LOW; p.pin_cfg[0].od=BMI2_INT_PUSH_PULL; p.pin_cfg[0].output_en=BMI2_INT_OUTPUT_ENABLE; p.pin_cfg[0].input_en=BMI2_INT_INPUT_DISABLE;
     e|=bmi2_set_int_pin_config(&p,&d); bmi2_sens_int_config si; si.type=BMI2_WRIST_WEAR_WAKE_UP; si.hw_int_pin=BMI2_INT1; e|=bmi270_map_feat_int(&si,1,&d);
@@ -62,6 +64,15 @@ bool imuSetup(uint8_t wrist,bool rightArm){          // wrist: 0 uit, 1 normaal,
 bool imuSteps(uint32_t& count){                // rechtstreeks uit het geheugen van de sensor, zonder hem opnieuw te starten
   uint8_t c=bus.readRegister8(IMU,0x7C,F4); bus.writeRegister8(IMU,0x7C,c&~1,F4); delayMicroseconds(500); bus.writeRegister8(IMU,0x2F,0,F4);
   uint8_t b[4]={0}; bool ok=bus.readRegister(IMU,0x30,b,4,F4); bus.writeRegister8(IMU,0x7C,c|1,F4); if(ok) count=b[0]|b[1]<<8|b[2]<<16|(uint32_t)b[3]<<24; return ok;
+}
+
+void wakeRead(uint8_t* o){ uint8_t c=0; pm1Wake(); o[0]=rd(0x40); o[1]=rd(0x41); o[2]=rd(0x42); c=bus.readRegister8(IMU,0x1C,F4); o[3]=c; o[4]=rd(0x12); }   // wie heeft er gemeld? lezen voordat alles gewist wordt
+uint8_t imuPoll(int16_t* v){                   // versnelling plus: heeft de sensor net een polsbeweging gezien?
+  uint8_t b[6]; bus.readRegister(IMU,0x0C,b,6,F4); for(int i=0;i<3;i++) v[i]=b[2*i]|b[2*i+1]<<8; return bus.readRegister8(IMU,0x1C,F4)&8; }
+void imuDump(){                                // onderzoek via USB: instellingen en uitgang van de stappenteller
+  uint8_t c=bus.readRegister8(IMU,0x7C,F4); bus.writeRegister8(IMU,0x7C,c&~1,F4); delayMicroseconds(500); uint8_t b[16];
+  for(int p:{0,1,3,6,7}){ bus.writeRegister8(IMU,0x2F,p,F4); delayMicroseconds(200); bus.readRegister(IMU,0x30,b,16,F4); Serial.printf("\nBLAD%d",p); for(int i=0;i<16;i++) Serial.printf(" %02X",b[i]); }
+  bus.readRegister(IMU,0x0C,b,6,F4); Serial.printf("\nACC %d %d %d conf=%02X rng=%02X pwr=%02X status=%02X fout=%02X\n",(int16_t)(b[0]|b[1]<<8),(int16_t)(b[2]|b[3]<<8),(int16_t)(b[4]|b[5]<<8),bus.readRegister8(IMU,0x40,F4),bus.readRegister8(IMU,0x41,F4),bus.readRegister8(IMU,0x7D,F4),bus.readRegister8(IMU,0x21,F4),bus.readRegister8(IMU,0x02,F4)); bus.writeRegister8(IMU,0x7C,c,F4);
 }
 
 // ---- Infrarood ----------------------------------------------------------

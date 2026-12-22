@@ -11,7 +11,7 @@ enum Ico { I_WIFI, I_SHIELD, I_BARS, I_BT, I_TAG, I_REMOTE, I_EAR, I_MIC, I_SHOE
 
 uint8_t gLang=0;
 static const char* const MENU_T[2][MENU_COUNT]={{"Wi-Fi scan","Wi-Fi guard","Channels","BT scan","Trackers","Google TV","Infrared","Sound","Memo","Steps","Stopwatch","Timer","Battery","Settings"},{"Wifi-scan","Wifi-wacht","Kanalen","BT-scan","Trackers","Google TV","Infrarood","Geluid","Memo","Stappen","Stopwatch","Timer","Batterij","Instellingen"}};
-static const char* const SET_T[2][SET_COUNT]={{"Brightness","Screen off after","Raise to wake","Worn on","Sound","Alarm","Trackers","Time sync","Night mode","TV brand","Clock","Language","Pair Wi-Fi"},{"Licht","Scherm uit na","Pols optillen","Draagarm","Geluid","Wekker","Trackers","Tijd sync","Nachtrust","Tv-merk","Klok","Taal","Wifi koppelen"}};
+static const char* const SET_T[2][SET_COUNT]={{"Brightness","Screen off after","Raise to wake","Rotate screen","Sound","Alarm","Trackers","Time sync","Night mode","TV brand","Clock","Language","Pair Wi-Fi"},{"Licht","Scherm uit na","Pols optillen","Scherm draaien","Geluid","Wekker","Trackers","Tijd sync","Nachtrust","Tv-merk","Klok","Taal","Wifi koppelen"}};
 #define MENU_NAMES MENU_T[gLang]
 #define SET_NAMES SET_T[gLang]
 static const uint32_t MENU_COL[MENU_COUNT]={CBLU,CBLU,CBLU,LIL,LIL,PNK,PNK,PNK,PNK,YEL,YEL,YEL,GRY,GRY};

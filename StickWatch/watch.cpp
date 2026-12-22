@@ -15,7 +15,7 @@ SET_LOOP_TASK_STACK_SIZE(24*1024);        // de letters en netwerkfuncties hebbe
 
 // ---- Blijvende gegevens ---------------------------------------------------
 struct Cfg { uint8_t ver, light, off, wrist, rightArm, sound, alarmOn, alarmH, alarmM, alarmDays, trackers, sync, night, tv, face; uint32_t goal; /* vanaf versie 3: */ uint8_t lang, h12, region, locSet; float lat, lon; char tz[48]; };
-static Cfg cfg={3,1,0,2,0,1,0,7,0,0x3E,0,1,1,0,FACE_TOEREN,8000,0,0,0,0,52.1f,5.3f,"UTC0"};
+static Cfg cfg={4,1,0,3,0,1,0,7,0,0x3E,0,1,1,0,FACE_TOEREN,8000,0,0,0,0,52.1f,5.3f,"UTC0"};
 static constexpr size_t CFG_V2=20;
 struct Trk { uint8_t addr[6]; uint8_t tag, n; uint32_t first, last, steps0, steps1; bool ignored; };
 RTC_DATA_ATTR struct Rtc { uint32_t magic, stepRaw, steps; uint16_t hist[24]; int16_t yday; uint8_t lastHour; float mScreen, mRadio, mSleep, mTotal, hours; int64_t sleepAt, lastSync; float ppm; bool syncTry;
@@ -30,7 +30,7 @@ static const char* const LIGHT_T[4]={"20%","40%","70%","100%"}; static const cha
 static uint32_t nowS(){ return (uint32_t)time(nullptr); }
 static int64_t nowMs(){ timeval t; gettimeofday(&t,nullptr); return (int64_t)t.tv_sec*1000+t.tv_usec/1000; }
 static void cfgSave(){ Preferences p; p.begin("watch",false); p.putBytes("cfg",&cfg,sizeof cfg); p.end(); }
-static void cfgLoad(){ Preferences p; p.begin("watch",true); size_t n=p.getBytesLength("cfg"); if(n==sizeof cfg||n==CFG_V2){ p.getBytes("cfg",&cfg,n); cfg.tz[47]=0; if(cfg.ver<2&&cfg.wrist) cfg.wrist=2; if(n==CFG_V2){ cfg.lang=1; cfg.region=1; cfg.locSet=1; strcpy(cfg.tz,"CET-1CEST,M3.5.0,M10.5.0/3"); } cfg.ver=3; cfg.lang=cfg.lang?1:0; if(cfg.tv>=TV_BRANDS) cfg.tv=0; if(cfg.wrist>2) cfg.wrist=2; } if(p.getBytesLength("ir")==sizeof learned) p.getBytes("ir",learned,sizeof learned); p.end(); for(auto& q:learned) if(q.n>132||!irValid(q.us,q.n)) q.n=0; }
+static void cfgLoad(){ Preferences p; p.begin("watch",true); size_t n=p.getBytesLength("cfg"); if(n==sizeof cfg||n==CFG_V2){ p.getBytes("cfg",&cfg,n); cfg.tz[47]=0; if(cfg.ver<2&&cfg.wrist) cfg.wrist=2; if(n==CFG_V2){ cfg.lang=1; cfg.region=1; cfg.locSet=1; strcpy(cfg.tz,"CET-1CEST,M3.5.0,M10.5.0/3"); } if(cfg.ver<4&&cfg.wrist==2) cfg.wrist=3; cfg.ver=4; cfg.lang=cfg.lang?1:0; if(cfg.tv>=TV_BRANDS) cfg.tv=0; if(cfg.wrist>3) cfg.wrist=3; } if(p.getBytesLength("ir")==sizeof learned) p.getBytes("ir",learned,sizeof learned); p.end(); for(auto& q:learned) if(q.n>132||!irValid(q.us,q.n)) q.n=0; }
 static void cfgApply(){ gLang=cfg.lang; gRegion=cfg.region; strlcpy(gTz,cfg.tz,sizeof gTz); setenv("TZ",cfg.tz,1); tzset(); u.h12=cfg.h12; }
 static bool nightNow(){ time_t t=time(nullptr); tm l; localtime_r(&t,&l); return cfg.night&&(l.tm_hour>=23||l.tm_hour<7); }
 
@@ -44,11 +44,15 @@ static void beep(int f,int ms){ if(!cfg.sound) return; spk(); M5.Speaker.tone(f,
 
 // ---- Tijd, stappen en verbruik ----------------------------------------------
 static void account(float sec,float mA,float& part){ float m=mA*sec/3600; part+=m; rt.mTotal+=m; rt.hours+=(&part==&rt.mRadio)?0:sec/3600; }
+struct WLog { uint32_t t, dur; uint8_t why, pin, armed, irq0, tries, pm[5]; }; RTC_DATA_ATTR static WLog wlog_[24]; RTC_DATA_ATTR static uint8_t wlogN; RTC_DATA_ATTR static uint8_t slArmed, slIrq, slTries;
+struct SLog { uint32_t t, raw, steps; uint8_t ok, why, cold, usb; }; RTC_DATA_ATTR static SLog slog[60]; RTC_DATA_ATTR static uint8_t slogN; RTC_DATA_ATTR static uint32_t stSaved; static uint8_t bootWhy, bootCold;
+static void stepsSave(){ Preferences p; p.begin("watch",false); p.putUInt("t",nowS()); p.putUInt("st",rt.steps); p.putShort("yd",rt.yday); p.end(); stSaved=rt.steps; }
 static void stepsUpdate(){
-  uint32_t r; time_t t=time(nullptr); tm l; localtime_r(&t,&l); bool ok=imuSteps(r);
+  uint32_t r=0; time_t t=time(nullptr); tm l; localtime_r(&t,&l); bool ok=imuSteps(r);
   if(ok){ uint32_t d=r>=rt.stepRaw?r-rt.stepRaw:r; if(d<20000){ rt.steps+=d; int h=rt.hist[rt.lastHour%24]+d; rt.hist[rt.lastHour%24]=h>65535?65535:h; } rt.stepRaw=r; }
+  { SLog& g=slog[slogN%60]; g={nowS(),r,rt.steps,(uint8_t)ok,bootWhy,bootCold,(uint8_t)onUsb}; slogN=(slogN+1)%60; }
   if(l.tm_yday!=rt.yday){ if(rt.yday>=0){ rt.steps=0; memset(rt.hist,0,sizeof rt.hist); rt.mScreen=rt.mRadio=rt.mSleep=0; } rt.yday=l.tm_yday; }
-  if(l.tm_hour!=rt.lastHour){ rt.lastHour=l.tm_hour; Preferences p; p.begin("watch",false); p.putUInt("t",nowS()); p.putUInt("st",rt.steps); p.putShort("yd",rt.yday); p.end(); }
+  if(l.tm_hour!=rt.lastHour){ rt.lastHour=l.tm_hour; stepsSave(); }
 }
 static void drift(){                                     // de slaapklok loopt niet precies; corrigeer met de gemeten afwijking
   if(!rt.sleepAt) return; int64_t n=nowMs(),d=n-rt.sleepAt; if(d>0&&d<90000000LL){ account(d/1000.f,0.11f,rt.mSleep); int64_t c=(int64_t)(d*rt.ppm/1e6f); if(c){ n+=c; timeval t={(time_t)(n/1000),(suseconds_t)(n%1000*1000)}; settimeofday(&t,nullptr); } } rt.sleepAt=0;
@@ -64,7 +68,7 @@ static void sunTimes(){                                  // zon op/onder voor de
   float la=constrain(cfg.lat,-89.f,89.f)*DEG_TO_RAD,ha=acosf(constrain(cosf(90.833f*DEG_TO_RAD)/(cosf(la)*cosf(dec))-tanf(la)*tanf(dec),-1.f,1.f))*RAD_TO_DEG,noon=720-4*cfg.lon-eq+off; u.sunriseMin=noon-4*ha; u.sunsetMin=noon+4*ha; }
 static void refresh(){
   static uint32_t slow=0; time_t t=time(nullptr); localtime_r(&t,&u.now); u.timeOk=t>1767225600; if(slow&&millis()-slow<15000){ u.steps=rt.steps; return; } slow=millis();
-  onUsb=usbNow(); uint8_t b=batteryPct(batteryMv()); rt.bat=rt.bat&&!onUsb&&abs((int)rt.bat-b)<4?(rt.bat*3+b)/4:b; u.bat=rt.bat; u.charging=onUsb; stepsUpdate(); u.steps=rt.steps; memcpy(u.hist,rt.hist,sizeof u.hist); u.goal=cfg.goal;
+  bool was=onUsb; onUsb=usbNow(); if(onUsb&&!was&&rt.steps!=stSaved) stepsSave(); uint8_t b=batteryPct(batteryMv()); rt.bat=rt.bat&&!onUsb&&abs((int)rt.bat-b)<4?(rt.bat*3+b)/4:b; u.bat=rt.bat; u.charging=onUsb; stepsUpdate(); u.steps=rt.steps; memcpy(u.hist,rt.hist,sizeof u.hist); u.goal=cfg.goal;
   float perDay=rt.hours>12?rt.mTotal/rt.hours*24:9; if(perDay<2.7f) perDay=2.7f; u.daysLeft=212*u.bat/100.f/perDay; u.mAhScreen=rt.mScreen; u.mAhRadio=rt.mRadio; u.mAhSleep=rt.mSleep; sunTimes();
 }
 
@@ -83,7 +87,10 @@ static void deepSleep(){
   uint32_t t0=millis(); while((!digitalRead(PIN_KEY1)||!digitalRead(PIN_KEY2))&&millis()-t0<3000) delay(10);
   uint32_t t=nowS(),w=t-t%3600+3601; if(rt.timerRun&&rt.timerEnd<w) w=rt.timerEnd; int64_t a=nextAlarm(); if(a&&a<w) w=a; if(cfg.trackers&&!nightNow()){ if(rt.trkNext<t) rt.trkNext=t+900; if(rt.trkNext<w) w=rt.trkNext; }
   int64_t us=((int64_t)w*1000-nowMs())*1000; us-=(int64_t)(us*(rt.ppm/1e6f)); if(us<1000000) us=1000000;
-  uint64_t mask=1ULL<<PIN_KEY1|1ULL<<PIN_KEY2; pm1Setup(); pm1BeforeSleep(); pinMode(PIN_IRQ,INPUT_PULLUP); delay(2); if(cfg.wrist&&!nightNow()&&digitalRead(PIN_IRQ)) mask|=1ULL<<PIN_IRQ;
+  uint64_t mask=1ULL<<PIN_KEY1|1ULL<<PIN_KEY2; pm1Setup(); pm1BeforeSleep(); pinMode(PIN_IRQ,INPUT_PULLUP); delay(2); slIrq=digitalRead(PIN_IRQ); slTries=0; for(int i=0;i<6&&!digitalRead(PIN_IRQ);i++){ slTries++; pm1Wake(); pm1BeforeSleep(); delay(15); }   // een net gemaakte polsbeweging mag het wekken niet blokkeren
+  if(cfg.wrist&&!nightNow()&&digitalRead(PIN_IRQ)) mask|=1ULL<<PIN_IRQ;
+  slArmed=mask>>PIN_IRQ&1;
+  if(rt.steps>stSaved+100) stepsSave();             // zo kost een herstart hooguit 100 stappen
   rt.sleepAt=nowMs(); Serial.flush(); esp_sleep_enable_timer_wakeup(us); esp_sleep_enable_ext1_wakeup(mask,ESP_EXT1_WAKEUP_ANY_LOW); esp_deep_sleep_start();
 }
 
@@ -114,8 +121,8 @@ static void soundTick(){ static uint32_t sec=0; static float pk=0; static uint32
 
 // ---- Schermen --------------------------------------------------------------
 static uint8_t capN; static Learned cap; static bool follow; static uint32_t radioT0; static bool radioBusy;
-static void setVals(){ const char *on=TR("aan","on"),*off=TR("uit","off"); const char* wr[3]={off,TR("normaal","normal"),TR("gevoelig","sensitive")}; const char* sn[3]={off,TR("zacht","soft"),TR("normaal","normal")};
-  u.setVal[0]=LIGHT_T[cfg.light]; u.setVal[1]=OFF_T[cfg.off]; u.setVal[2]=wr[cfg.wrist]; u.setVal[3]=cfg.rightArm?TR("rechts","right"):TR("links","left"); u.setVal[4]=sn[cfg.sound]; u.setVal[5]=cfg.alarmOn?on:off; u.setVal[6]=cfg.trackers?"15 min":off; u.setVal[7]=cfg.sync?TR("1× dag","daily"):off; u.setVal[8]=cfg.night?(cfg.h12?TR("11–7 u","11pm–7am"):TR("23–7 u","23–7 h")):off; u.setVal[9]=TV_T[cfg.tv]; u.setVal[10]=cfg.h12?TR("12 uur","12 h"):TR("24 uur","24 h"); u.setVal[11]=TR("Nederlands","English"); u.setVal[12]="start";
+static void setVals(){ const char *on=TR("aan","on"),*off=TR("uit","off"); const char* wr[4]={off,TR("normaal","normal"),TR("gevoelig","sensitive"),"extra"}; const char* sn[3]={off,TR("zacht","soft"),TR("normaal","normal")};
+  u.setVal[0]=LIGHT_T[cfg.light]; u.setVal[1]=OFF_T[cfg.off]; u.setVal[2]=wr[cfg.wrist]; u.setVal[3]=cfg.rightArm?"180°":"0°"; u.setVal[4]=sn[cfg.sound]; u.setVal[5]=cfg.alarmOn?on:off; u.setVal[6]=cfg.trackers?"15 min":off; u.setVal[7]=cfg.sync?TR("1× dag","daily"):off; u.setVal[8]=cfg.night?(cfg.h12?TR("11–7 u","11pm–7am"):TR("23–7 u","23–7 h")):off; u.setVal[9]=TV_T[cfg.tv]; u.setVal[10]=cfg.h12?TR("12 uur","12 h"):TR("24 uur","24 h"); u.setVal[11]=TR("Nederlands","English"); u.setVal[12]="start";
   u.trackOn=cfg.trackers; u.tvName=TV_T[cfg.tv]; u.learned=0; for(int i=0;i<5;i++) if(learned[i].n) u.learned|=1<<i; u.alarmOn=cfg.alarmOn; u.alarmH=cfg.alarmH; u.alarmM=cfg.alarmM; u.alarmDays=cfg.alarmDays; }
 static PairCfg pairCfg(){ PairCfg c={(bool)cfg.alarmOn,cfg.alarmH,cfg.alarmM,cfg.alarmDays,cfg.goal,cfg.lang,cfg.h12,cfg.region,cfg.locSet,cfg.lat,cfg.lon,""}; strlcpy(c.tz,cfg.tz,sizeof c.tz); return c; }
 static void radioBill(){ if(radioBusy){ account((millis()-radioT0)/1000.f,95,rt.mRadio); radioBusy=false; } }
@@ -143,7 +150,7 @@ static void go(Screen s){
 static void alarmNow(const char* t){ go(S_ALARM); u.alarmText=t; }
 static void sendIr(){ bool ok; if(learned[u.fn].n){ ok=true; for(int i=0;i<3;i++){ if(i) delay(46); ok=irSendRaw(learned[u.fn].us,learned[u.fn].n)&&ok; } } else ok=irSendKey(cfg.tv,u.fn); u.irFlash=ok?6:0; }
 static void setChange(){
-  switch(u.setSel){ case 0: cfg.light=(cfg.light+1)%4; M5.Display.setBrightness(LIGHT[cfg.light]); break; case 1: cfg.off=(cfg.off+1)%3; break; case 2: cfg.wrist=(cfg.wrist+2)%3; rt.imuOk=false; break; case 3: cfg.rightArm^=1; M5.Display.setRotation(cfg.rightArm?3:1); rt.imuOk=false; break; case 4: cfg.sound=(cfg.sound+1)%3; beep(1800,60); break; case 5: cfg.alarmOn^=1; break; case 6: cfg.trackers^=1; break; case 7: cfg.sync^=1; break; case 8: cfg.night^=1; break; case 9: cfg.tv=(cfg.tv+1)%TV_BRANDS; irPower(true); irSendKey(cfg.tv,0); irPower(false); break; /* stuurt meteen aan/uit, zodat je merkt welk merk past */ case 10: cfg.h12^=1; break; case 11: cfg.lang^=1; break; case 12: go(S_PAIR); return; }
+  switch(u.setSel){ case 0: cfg.light=(cfg.light+1)%4; M5.Display.setBrightness(LIGHT[cfg.light]); break; case 1: cfg.off=(cfg.off+1)%3; break; case 2: cfg.wrist=(cfg.wrist+3)%4; rt.imuOk=false; break; case 3: cfg.rightArm^=1; M5.Display.setRotation(cfg.rightArm?3:1); rt.imuOk=false; break; case 4: cfg.sound=(cfg.sound+1)%3; beep(1800,60); break; case 5: cfg.alarmOn^=1; break; case 6: cfg.trackers^=1; break; case 7: cfg.sync^=1; break; case 8: cfg.night^=1; break; case 9: cfg.tv=(cfg.tv+1)%TV_BRANDS; irPower(true); irSendKey(cfg.tv,0); irPower(false); break; /* stuurt meteen aan/uit, zodat je merkt welk merk past */ case 10: cfg.h12^=1; break; case 11: cfg.lang^=1; break; case 12: go(S_PAIR); return; }
   cfgApply();
   if(!rt.imuOk){ stepsUpdate(); rt.imuOk=imuSetup(cfg.wrist,cfg.rightArm); rt.stepRaw=0; } cfgSave(); setVals(); }
 static uint32_t swNow(){ return rt.swMs+(rt.swRun?(uint32_t)(nowMs()-rt.swBase):0); }
@@ -202,11 +209,14 @@ static void usbCmd(){ while(Serial.available()){ int c=Serial.read(); if(c=='1'|
   else if(c=='i'){ Serial.printf("\nINFO bord=%d paneel=%dx%d licht=%d bat=%umV usb=%d imu=%d stappen=%u rtc=%d psram=%u heap=%u scherm=%d rms=%.0f netten=%u ble=%u ppm=%.0f wek=%d irq=%d\n",(int)M5.getBoard(),M5.Display.width(),M5.Display.height(),M5.Display.getBrightness(),batteryMv(),usbPower(),rt.imuOk,(unsigned)rt.steps,M5.Rtc.isEnabled(),(unsigned)ESP.getFreePsram(),(unsigned)ESP.getFreeHeap(),scr,micRms,u.netCount,u.devCount,rt.ppm,(int)esp_sleep_get_wakeup_cause(),digitalRead(PIN_IRQ)); }
   else if(c=='p'){ Serial.print("\nPM1"); for(int a=0;a<0x46;a++) if(a<0x1A||a>0x3F) Serial.printf(" %02X=%02X",a,M5.In_I2C.readRegister8(0x6E,a,100000)); Serial.printf("\nIMU int=%02X feat=%02X ctrl=%02X io=%02X map=%02X pwr=%02X irq=%d vrij=%u\n",M5.In_I2C.readRegister8(0x68,0x1C,400000),M5.In_I2C.readRegister8(0x68,0x21,400000),M5.In_I2C.readRegister8(0x68,0x7D,400000),M5.In_I2C.readRegister8(0x68,0x53,400000),M5.In_I2C.readRegister8(0x68,0x56,400000),M5.In_I2C.readRegister8(0x68,0x7C,400000),digitalRead(PIN_IRQ),(unsigned)uxTaskGetStackHighWaterMark(nullptr)); }
   else if(c=='l'){ for(int q=0;q<5;q++){ Serial.printf("\nCODE%d n=%u:",q,learned[q].n); for(int w=0;w<learned[q].n&&w<132;w++) Serial.printf(" %u",learned[q].us[w]); } Serial.printf("\nSTART %u %u %u %u\n",(unsigned)tm_[0],(unsigned)tm_[1],(unsigned)tm_[2],(unsigned)tm_[3]); }
-  else if(c=='c') pm1ClearIrq(); else if(c=='r') irSelfTest(); else if(c=='M'){ static char mb[40]; uint32_t e=millis()+90000; int good=0,tot=0; while(millis()<e){ uint32_t got=0; int k=irMirror(0xE0E0E01F,&got); tot++; if(k) good++; strcpy(u.msg1,k?TR("Signaal goed!","Signal OK!"):TR("Niets terug","Nothing back")); sprintf(u.msg2,TR("houd wit papier voor de led  %d/%d","hold white paper near the LED  %d/%d"),good,tot); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); delay(350); } irPower(false); lastTouch=millis(); dirty=true; Serial.println("KLAAR"); } else if(c=='R'){ strcpy(u.msg1,TR("Infrarood-opname","Infrared capture")); strcpy(u.msg2,TR("druk op je afstandsbediening","press a remote button")); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); irSniff(60000); lastTouch=millis(); dirty=true; }
+  else if(c=='c') pm1ClearIrq(); else if(c=='g'){ Preferences q; q.begin("diag",true); Serial.printf("\nHERSTART n=%u %s\n",(unsigned)q.getUInt("n",0),q.getString("h","").c_str()); q.end(); for(int i=0;i<24;i++){ WLog& g=wlog_[(wlogN+i)%24]; if(g.t) Serial.printf("WEK %u sliep=%us oorzaak=%u knop1=%u knop2=%u pols=%u | gewapend=%u irq_vooraf=%u pogingen=%u | pm1=%02X %02X %02X bmi=%02X in=%02X\n",(unsigned)g.t,(unsigned)g.dur,g.why,g.pin&1,g.pin>>1&1,g.pin>>2&1,g.armed,g.irq0,g.tries,g.pm[0],g.pm[1],g.pm[2],g.pm[3],g.pm[4]); } for(int i=0;i<60;i++){ SLog& g=slog[(slogN+i)%60]; if(g.t) Serial.printf("LOG %u ruw=%u totaal=%u ok=%u wek=%u koud=%u usb=%u\n",(unsigned)g.t,(unsigned)g.raw,(unsigned)g.steps,g.ok,g.why,g.cold,g.usb); } } else if(c=='W'){ stepsUpdate(); for(int m=0;m<2;m++){ bool ra=m==0?cfg.rightArm:!cfg.rightArm; imuSetup(cfg.wrist,ra); delay(300);
+      for(int k=0;k<12;k++){ bool look=k&1; strcpy(u.msg1,look?TR("KIJK","LOOK"):TR("Arm omlaag","Arm down")); sprintf(u.msg2,TR("ronde %d van 12","round %d of 12"),m*6+k/2+1); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); spk(); M5.Speaker.tone(look?2600:1300,look?250:120); uint32_t e=millis()+3500; int hit=0; while(millis()<e){ int16_t v[3]; if(imuPoll(v)) hit++; Serial.printf("P %d %d %d %d %d %d\n",(int)ra,(int)look,v[0],v[1],v[2],hit); delay(60); } } }
+    rt.imuOk=imuSetup(cfg.wrist,cfg.rightArm); rt.stepRaw=0; lastTouch=millis(); dirty=true; Serial.println("KLAAR"); } else if(c=='q'){ uint32_t n=0; bool ok=imuSteps(n); Serial.printf("\nSTAP ok=%d ruw=%u vorige=%u totaal=%u",ok,(unsigned)n,(unsigned)rt.stepRaw,(unsigned)rt.steps); imuDump(); } else if(c=='r') irSelfTest(); else if(c=='M'){ static char mb[40]; uint32_t e=millis()+90000; int good=0,tot=0; while(millis()<e){ uint32_t got=0; int k=irMirror(0xE0E0E01F,&got); tot++; if(k) good++; strcpy(u.msg1,k?TR("Signaal goed!","Signal OK!"):TR("Niets terug","Nothing back")); sprintf(u.msg2,TR("houd wit papier voor de led  %d/%d","hold white paper near the LED  %d/%d"),good,tot); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); delay(350); } irPower(false); lastTouch=millis(); dirty=true; Serial.println("KLAAR"); } else if(c=='R'){ strcpy(u.msg1,TR("Infrarood-opname","Infrared capture")); strcpy(u.msg2,TR("druk op je afstandsbediening","press a remote button")); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); irSniff(60000); lastTouch=millis(); dirty=true; }
   else if(c=='k'){ Serial.print("\nKANAAL"); for(int q=0;q<13;q++) Serial.printf(" %d:%u%%/%u",q+1,u.chanLoad[q],u.chanAps[q]); Serial.printf(" gtv=%u bonds=%d boot=%ums wek=%ums\n",u.gtvState,0,(unsigned)bootMs,(unsigned)wakeMs); }
   else if(c=='T'){ long v=Serial.parseInt(); if(v>1767225600){ timeval q={(time_t)v,0}; settimeofday(&q,nullptr); Serial.println("\nTIJD"); } }
   else if(c=='z'){ rt.timerRun=true; rt.timerTotal=60; rt.timerEnd=nowS()+8; Serial.println("\nSLAAP"); deepSleep(); } } }
 
+static void wakeLog(int why){ WLog& g=wlog_[wlogN%24]; memset(&g,0,sizeof g); g.t=nowS(); g.dur=rt.sleepAt?(nowMs()-rt.sleepAt)/1000:0; g.why=why; uint64_t e=why==ESP_SLEEP_WAKEUP_EXT1?esp_sleep_get_ext1_wakeup_status():0; g.pin=(e>>PIN_KEY1&1)|(e>>PIN_KEY2&1)<<1|(e>>PIN_IRQ&1)<<2; g.armed=slArmed; g.irq0=slIrq; g.tries=slTries; wakeRead(g.pm); wlogN=(wlogN+1)%24; }
 static void background(){                                // gewekt door de klok: alleen bijwerken, scherm blijft uit
   setCpuFrequencyMhz(80);
   i2cStart(); pm1Setup(); stepsUpdate(); uint32_t t=nowS(); if(rt.timerRun&&t+1>=rt.timerEnd) return; int64_t a=nextAlarm(); if(a&&a<=t+1) return;
@@ -217,7 +227,7 @@ static void background(){                                // gewekt door de klok:
 }
 void setup(){
   esp_sleep_wakeup_cause_t why=esp_sleep_get_wakeup_cause(); for(int p:{PIN_KEY1,PIN_KEY2,PIN_IRQ}){ rtc_gpio_deinit((gpio_num_t)p); } pinMode(PIN_KEY1,INPUT_PULLUP); pinMode(PIN_KEY2,INPUT_PULLUP); pinMode(PIN_IRQ,INPUT_PULLUP); cfgLoad(); cfgApply();
-  bool cold=rt.magic!=MAGIC||why==ESP_SLEEP_WAKEUP_UNDEFINED; if(!cold){ drift(); if(why==ESP_SLEEP_WAKEUP_TIMER) background(); }
+  bool cold=rt.magic!=MAGIC||why==ESP_SLEEP_WAKEUP_UNDEFINED; bootWhy=why; bootCold=cold; if(!cold){ i2cStart(); wakeLog(why); drift(); if(why==ESP_SLEEP_WAKEUP_TIMER) background(); }
   Serial.begin(115200); Serial.setTxTimeoutMs(50);
   tm_[0]=millis(); i2cStart(); pm1Wake(); M5.In_I2C.release(); tm_[1]=millis();            // voedingschip eerst wekken, anders wordt het scherm niet gevonden
   auto c=M5.config(); c.internal_imu=false; c.output_power=false; c.clear_display=false; c.led_brightness=0; c.fallback_board=m5::board_t::board_M5StickS3; M5.begin(c); tm_[2]=millis(); displayOn=true; M5.Display.setBrightness(0); M5.Display.setRotation(cfg.rightArm?3:1); M5.BtnA.setHoldThresh(500); M5.BtnB.setHoldThresh(500);
@@ -225,7 +235,8 @@ void setup(){
   coldBoot=cold;
   if(cold){ memset(&rt,0,sizeof rt); rt.magic=MAGIC; rt.yday=-1; rt.trkAlert=-1; Preferences p; p.begin("watch",true); uint32_t t=p.getUInt("t",0); 
     struct tm b={}; char mo[4]; int d,y,h,m,s; sscanf(__DATE__,"%3s %d %d",mo,&d,&y); sscanf(__TIME__,"%d:%d:%d",&h,&m,&s); static const char* MM="JanFebMarAprMayJunJulAugSepOctNovDec"; b.tm_mon=(strstr(MM,mo)-MM)/3; b.tm_mday=d; b.tm_year=y-1900; b.tm_hour=h; b.tm_min=m; b.tm_sec=s; b.tm_isdst=-1; uint32_t bt=mktime(&b)+25; uint32_t now=nowS(); uint32_t best=max(now>1767225600?now:0,max(t,bt)); if(best!=now){ timeval v={(time_t)best,0}; settimeofday(&v,nullptr); }
-    time_t tt=best; tm l; localtime_r(&tt,&l); if(p.getShort("yd",-1)==l.tm_yday){ rt.steps=p.getUInt("st",0); rt.yday=l.tm_yday; } p.end(); rt.lastHour=l.tm_hour; rt.imuOk=imuSetup(cfg.wrist,cfg.rightArm); }
+    time_t tt=best; tm l; localtime_r(&tt,&l); if(p.getShort("yd",-1)==l.tm_yday){ rt.steps=stSaved=p.getUInt("st",0); rt.yday=l.tm_yday; } else stSaved=0; p.end(); { Preferences q; q.begin("diag",false); q.putUInt("n",q.getUInt("n",0)+1); String h=q.getString("h",""); h+=String(best)+":"+String((int)esp_reset_reason())+" "; if(h.length()>300) h=h.substring(h.length()-300); q.putString("h",h); q.end(); }
+    rt.lastHour=l.tm_hour; rt.imuOk=imuSetup(cfg.wrist,cfg.rightArm); }
   u.face=cfg.face; setVals(); refresh(); lastTouch=millis();
   if(cold&&knownCount){ strcpy(u.msg1,"StickWatch"); strcpy(u.msg2,TR("tijd gelijkzetten…","setting the time…")); uiDraw(canvas,S_MSG,u); canvas.pushSprite(0,0); M5.Display.setBrightness(LIGHT[cfg.light]); doSync(); refresh(); }
   else if(cold) go(S_PAIR);
