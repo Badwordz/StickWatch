@@ -1,14 +1,18 @@
+![StickWatch: smartwatch firmware for the M5Stack StickS3](docs/img/banner.jpg)
+
 # StickWatch
 
-A smartwatch for the **M5Stack StickS3**, worn sideways on your wrist. Five watch faces, defensive Wi-Fi and Bluetooth tools, a TV remote and more, in English and Dutch.
+A smartwatch for the **M5Stack StickS3**, worn sideways on your wrist. Nine watch faces, eight colour themes, moving backgrounds, defensive Wi-Fi and Bluetooth tools, a TV remote and more, in English and Dutch.
 
 [Nederlandse uitleg](README.nl.md)
 
-![Nine StickWatch screens](docs/img/overview.png)
+![The nine watch faces](docs/img/faces.png)
 
 ## Install
 
 Open **https://badwordz.github.io/StickWatch/** in Chrome or Edge on a computer and press Install.
+
+You can also find StickWatch on [M5Burner](https://burner.m5stack.com/firmwares?keyword=StickWatch). Updating that way resets your settings, the web page above keeps them.
 
 This replaces the firmware on your StickS3. You can always put the factory firmware back from M5Stack's website, [burner.m5stack.com](https://burner.m5stack.com/).
 
@@ -26,7 +30,9 @@ On the same page you can set the alarm, your step goal and your location for the
 
 | | |
 |---|---|
-| **Watch faces** | Rev counter, Block, Analog, Nixie and Horizon (follows the real sunrise and sunset) |
+| **Watch faces** | Rev counter, Block, Analog, Nixie, Horizon (follows the real sunrise and sunset), Digital, Rings, Sunset and Words |
+| **Themes and digits** | Eight colour themes and eight digit styles. Red at night switches to a dim red theme from 11 pm to 7 am |
+| **Moving backgrounds** | Stars, Waves, Snow, Code rain and Aurora on four of the faces. Sunset and Horizon move by themselves |
 | **Wi-Fi scan** | Nearby networks and how well each is secured, including protection against fake deauth frames (PMF) |
 | **Wi-Fi guard** | Listens for deauth floods and warns you |
 | **Channels** | Live airtime per 2.4 GHz channel and the quietest choice |
@@ -37,15 +43,21 @@ On the same page you can set the alarm, your step goal and your location for the
 | **Sound, Memo** | Sound level meter (an estimate) and voice memos up to 5 minutes |
 | **Steps, Stopwatch, Timer, Alarm, Battery** | The everyday things |
 
+![Moving backgrounds](docs/img/motion.gif)
+
+![Eight colour themes](docs/img/themes.png)
+
+![Eight digit styles](docs/img/digits.png)
+
 The Wi-Fi and Bluetooth tools only listen and scan. They don't attack, jam or disconnect anything.
 
 ## Buttons
 
-KEY1 is the big front button, KEY2 the one on the edge. **Hold KEY2** to go back to the clock from anywhere.
+KEY1 is the big front button, KEY2 the one on the edge. **Hold KEY2** to go back to the clock from any other screen.
 
 | Where | KEY1 | Hold KEY1 | KEY2 |
 |---|---|---|---|
-| Clock | menu | menu | next watch face |
+| Clock | menu | next colour theme | next watch face (hold: next digit style) |
 | Menu | open | open | next |
 | Lists | next row | details (Wi-Fi) | back |
 | Infrared | send | back | next button |
@@ -65,6 +77,9 @@ KEY1 is the big front button, KEY2 the one on the edge. **Hold KEY2** to go back
 - **Steps** are counted from about 8 steps in a row, also while the watch sleeps.
 - **Infrared:** point the side with the IR LED at the TV. Changing the TV brand in Settings sends that brand's power code right away, so you can see whether it matches.
 - **Tracker warnings** can miss a tag or be wrong. Don't rely on them alone for your safety.
+- **Themes** colour seven of the nine faces and the menu. Nixie and Horizon keep their own colours. The digit style applies to Rev counter, Block, Horizon, Digital, Rings and Sunset.
+- **Red at night** can be turned off in Settings. Pick another theme during the night and it stays off until the next night.
+- **Motion** only runs while the screen is on and costs some extra battery. In Settings you can turn it off or limit it to the charger. It stops by itself below 20%.
 - **Battery life** is still being measured. The number on the Battery screen is an estimate.
 - The watch only sees **2.4 GHz** Wi-Fi.
 - Your Wi-Fi password is stored on the watch, unencrypted. Use Erase in the web flasher before you give the watch away.
