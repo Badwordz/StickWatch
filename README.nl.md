@@ -6,7 +6,7 @@ Een smartwatch voor de **M5Stack StickS3**, liggend op je pols. Met negen wijzer
 
 [English](README.md)
 
-![De negen wijzerplaten](docs/img/faces.png)
+![De negen wijzerplaten](docs/img/faces.gif)
 
 ![Bewegende achtergronden](docs/img/motion.gif)
 

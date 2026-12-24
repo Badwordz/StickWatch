@@ -6,7 +6,7 @@ A smartwatch for the **M5Stack StickS3**, worn sideways on your wrist. Nine watc
 
 [Nederlandse uitleg](README.nl.md)
 
-![The nine watch faces](docs/img/faces.png)
+![The nine watch faces](docs/img/faces.gif)
 
 ## Install
 
