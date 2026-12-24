@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Install StickWatch on your StickS3</title>
 <meta name="description" content="Smartwatch firmware for the M5Stack StickS3. Install it from your browser.">
+<meta property="og:title" content="StickWatch"><meta property="og:description" content="Smartwatch firmware for the M5Stack StickS3."><meta property="og:image" content="https://badwordz.github.io/StickWatch/img/social.jpg"><meta name="twitter:card" content="summary_large_image">
 <script type="module" src="esp-web-tools/install-button.js"></script>
 <style>
 @font-face{font-family:"Barlow Condensed";font-weight:400;font-display:swap;src:url(fonts/barlow-condensed-latin-400-normal.woff2) format("woff2")}
@@ -16,26 +17,25 @@ body{margin:0;background:#C9D3D6;color:#14161A;font:21px/1.4 "Barlow Condensed",
 main,footer{max-width:1040px;margin:auto;padding:0 20px}
 h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1;margin:0;text-wrap:balance}
 h1{font-size:clamp(56px,11vw,112px)}h2{font-size:40px;margin-bottom:20px}
-.top{background:#F2C230}.top main{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
+.top{background:radial-gradient(620px 520px at 74% 50%,rgba(96,196,224,.34),rgba(80,180,215,0) 74%),linear-gradient(115deg,#0A131D,#12283A 48%,#1B3F52);color:#FFF3D6}.top main{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:0;padding-bottom:0}.top main>div:first-child{padding:56px 0}
 .top p{font-size:26px;line-height:1.3;margin:16px 0 28px;max-width:30em}
-.watch{background:#14161A;border-radius:26px;padding:20px 34px 20px 20px;position:relative}
-.watch:after{content:"";position:absolute;right:11px;top:38%;height:24%;width:11px;border-radius:6px;background:#3A4047}
-.watch img,.shots img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
-button.go{font:800 26px/1 "Barlow Condensed",sans-serif;background:#14161A;color:#fff;border:0;border-radius:12px;padding:20px 34px;cursor:pointer}
-button.go:hover{background:#2B3338}button.go:focus-visible,a:focus-visible{outline:3px solid #B5330F;outline-offset:3px}
+.watch{align-self:end;padding-top:32px}.watch img{display:block;width:100%;height:auto}
+.shots img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+button.go{font:800 26px/1 "Barlow Condensed",sans-serif;background:#F2C230;color:#14161A;border:0;border-radius:12px;padding:20px 34px;cursor:pointer}
+button.go:hover{background:#FFD75A}button.go:focus-visible,a:focus-visible{outline:3px solid #EB5F17;outline-offset:3px}
 .no{background:#14161A;color:#fff;border-radius:12px;padding:16px 20px;display:block}
 section{padding:56px 0 0}ol{padding-left:1.3em;margin:0;max-width:40em}li{margin-bottom:12px}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 20px}figure{margin:0}figcaption{margin-top:8px}
 .help{max-width:40em}.help dt{font-weight:600;margin-top:16px}.help dd{margin:4px 0 0}
 a{color:inherit}footer{padding-top:56px;padding-bottom:48px}
-@media(max-width:760px){.top main{grid-template-columns:1fr;padding-top:36px;padding-bottom:36px}.shots{grid-template-columns:1fr 1fr;gap:20px 12px}h2{font-size:34px}}
+@media(max-width:760px){.top main{grid-template-columns:1fr;gap:0}.top main>div:first-child{padding:36px 0 0}.shots{grid-template-columns:1fr 1fr;gap:20px 12px}h2{font-size:34px}}
 </style>
 </head>
 <body>
 <div class="top"><main>
-<div><h1>StickWatch</h1><p>Turn your M5Stack StickS3 into a smartwatch, with five watch faces, Wi-Fi and Bluetooth safety tools and a TV remote.</p>
+<div><h1>StickWatch</h1><p>Turn your M5Stack StickS3 into a smartwatch, with nine watch faces, eight colour themes, Wi-Fi and Bluetooth safety tools and a TV remote.</p>
 <esp-web-install-button manifest="manifest.json"><button class="go" slot="activate">Install on StickS3</button><span class="no" slot="unsupported">Installing needs Chrome or Edge on a computer.</span><span class="no" slot="not-allowed">Installing only works when this page is opened over https.</span></esp-web-install-button></div>
-<div class="watch"><img src="img/face-rev.png" width="720" height="405" alt="Rev counter watch face showing 16:51, battery and steps"></div>
+<div class="watch"><img src="img/watch.webp" width="836" height="699" alt="StickS3 on an orange strap, showing the Rev counter watch face"></div>
 </main></div>
 <main>
 <section><h2>How to install</h2><ol>
@@ -44,6 +44,9 @@ a{color:inherit}footer{padding-top:56px;padding-bottom:48px}
 <li>On a first install, choose to erase the device. For an update, leave it unticked to keep your settings.</li>
 <li>Press the power button once if the screen stays black. Then scan the QR code on the watch to connect it to your Wi-Fi.</li></ol></section>
 <section><h2>What you get</h2><div class="shots">
+<figure><img loading="lazy" src="img/face-sunset.png" width="720" height="405" alt="Sunset watch face in the Neon theme"><figcaption>Sunset, here in the Neon theme</figcaption></figure>
+<figure><img loading="lazy" src="img/face-digital.png" width="720" height="405" alt="Digital watch face with waves"><figcaption>Digital, with moving backgrounds</figcaption></figure>
+<figure><img loading="lazy" src="img/face-rings.png" width="720" height="405" alt="Rings watch face"><figcaption>Rings for steps, day and battery</figcaption></figure>
 <figure><img loading="lazy" src="img/face-nixie.png" width="720" height="405" alt="Nixie watch face"><figcaption>Nixie watch face</figcaption></figure>
 <figure><img loading="lazy" src="img/face-horizon.png" width="720" height="405" alt="Horizon watch face at dusk"><figcaption>Horizon follows the real sunset</figcaption></figure>
 <figure><img loading="lazy" src="img/face-block.png" width="720" height="405" alt="Block watch face"><figcaption>Block, readable at a glance</figcaption></figure>
@@ -59,6 +62,6 @@ a{color:inherit}footer{padding-top:56px;padding-bottom:48px}
 <dt>I want the original firmware back</dt><dd>Install the factory firmware for StickS3 from M5Stack's website, <a href="https://burner.m5stack.com/">burner.m5stack.com</a>.</dd>
 <dt>Does this work on other M5Stack devices?</dt><dd>No. It is made for the StickS3 only.</dd></dl></section>
 </main>
-<footer>StickWatch 1.0.1. <a href="https://github.com/Badwordz/StickWatch">Open source</a> under the MIT license. Not affiliated with M5Stack.</footer>
+<footer>StickWatch 1.1.0. <a href="https://github.com/Badwordz/StickWatch">Open source</a> under the MIT license. Not affiliated with M5Stack.</footer>
 </body>
 </html>
