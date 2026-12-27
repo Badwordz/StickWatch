@@ -26,6 +26,8 @@ void pm1Setup(){
   wr(0x43,0x0F); wr(0x44,0x3F); wr(0x45,0x07); // alleen G4 mag melden
   pm1ClearIrq();
 }
+void pm1Led(bool on){                       // register PWR_CFG, bit 4. In hetzelfde register zitten laden en voeding, dus alleen schrijven na een geslaagde lezing
+  uint8_t v=0; bool ok=false; for(int i=0;i<3&&!ok;i++){ ok=bus.readRegister(PM1,0x06,&v,1,F1); if(!ok) delay(4); } if(!ok||!(v&0x07)||(v&0xE0)) return; uint8_t n=on?v|0x10:v&~0x10; if(n!=v) wr(0x06,n); }
 void pm1BeforeSleep(){
   rmw(0x11,0b00001100,0);                   // versterker (G3) en L3B (G2: scherm, microfoon, speaker) uit
   pm1ClearIrq();

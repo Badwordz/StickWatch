@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (27 December 2026)
+- Weather in four pages: now, rain for the next two hours, 24 hours and five days. Recent weather also shows on the Digital and Horizon faces.
+- Music: see what your Android phone is playing and control it, through Gadgetbridge.
+- Phone: Bluetooth remote for music, volume and the camera, without an app.
+- Find phone: make your Android phone ring, through Gadgetbridge.
+- Hear the time: hold KEY1 on the clock. The colour theme has moved to Settings.
+- Nine new languages: German, French, Polish, Norwegian, Danish, Swedish, Chinese, Japanese and Korean. The setup page speaks them too.
+- New alarm sounds that start softly, and 9 more minutes with KEY2. New warning sounds, and optional clicks for the buttons.
+- Flashlight in white, warm or red.
+- Choose which items the menu shows.
+- The green power LED turns off when the watch is not on USB.
+- Your settings are kept when you update from the web page.
+
 ## 1.1.0 (25 December 2026)
 - Four new watch faces: Digital, Rings, Sunset and Words.
 - Eight colour themes and eight digit styles. On the clock, hold KEY1 for the next theme and KEY2 for the next digit style.

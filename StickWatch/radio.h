@@ -22,7 +22,12 @@ void gtvStart(Ui& u);
 bool gtvTick(Ui& u);                      // true als de toestand verandert
 bool gtvKey(uint8_t fn);
 void gtvForget();
-void gtvStop();
+// telefoon: mediaknoppen, camera en presentaties; heeft een eigen koppeling naast die van de tv
+void telStart(Ui& u);
+bool telTick(Ui& u);
+bool telKey(uint8_t fn);
+void telForget();
+void gtvStop();                           // stopt tv en telefoon
 // bluetooth
 enum { TAG_NONE, TAG_FINDMY, TAG_SMART, TAG_TILE, TAG_GOOGLE, TAG_OTHER };
 struct Seen { uint8_t addr[6]; uint8_t tag; int8_t rssi; };

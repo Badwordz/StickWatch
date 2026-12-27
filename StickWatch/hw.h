@@ -11,6 +11,7 @@ void     i2cStart();                       // alleen nodig als M5.begin() niet i
 void     pm1Wake();
 void     pm1Setup();                       // bewegingssignaal doorgeven aan GPIO13
 void     pm1ClearIrq();
+void     pm1Led(bool on);                 // groen lampje aan de zijkant
 void     pm1BeforeSleep();                 // scherm- en geluidsvoeding uit, voedingschip laten slapen
 uint16_t batteryMv();
 bool     usbPower();
